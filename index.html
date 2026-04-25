@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProNet Match — Professional Networking</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        body { background: #f8fafc; color: #0f172a; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        .header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 30px 0; margin-bottom: 30px; }
+        .header h1 { font-size: 1.8rem; display: flex; align-items: center; gap: 12px; }
+        .header h1 span { background: #3b82f6; font-size: 0.7rem; padding: 3px 10px; border-radius: 20px; }
+        .header .sub { opacity: 0.7; margin-top: 4px; font-size: 0.9rem; }
+
+        /* Cards */
+        .card { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin-bottom: 16px; }
+
+        /* Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .grid-full { grid-column: 1 / -1; }
+
+        /* Profile form */
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.9rem; outline: none; transition: 0.2s; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        /* Buttons */
+        .btn { padding: 10px 22px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-success { background: #22c55e; color: white; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-outline { background: transparent; border: 1px solid #e2e8f0; color: #475569; }
+        .btn-outline:hover { background: #f1f5f9; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+
+        /* Profile Card */
+        .profile-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px; background: #f8fafc; border-radius: 12px; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #8b5cf6); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: white; font-weight: 700; margin-bottom: 12px; }
+        .profile-name { font-size: 1.2rem; font-weight: 700; }
+        .profile-title { color: #64748b; font-size: 0.9rem; }
+        .profile-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+        .tag { background: #dbeafe; color: #1d4ed8; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 500; }
+
+        /* Match cards */
+        .match-card { display: flex; gap: 16px; padding: 16px; background: #f8fafc; border-radius: 12px; margin-bottom: 12px; align-items: center; }
+        .match-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 1.2rem; flex-shrink: 0; }
+        .match-info { flex: 1; }
+        .match-info .name { font-weight: 600; }
+        .match-info .meta { font-size: 0.8rem; color: #64748b; }
+        .match-score { background: #dbeafe; color: #1d4ed8; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+
+        /* Availability */
+        .avail-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+        .avail-slot { padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.8rem; cursor: pointer; transition: 0.2s; }
+        .avail-slot.selected { background: #3b82f6; color: white; border-color: #3b82f6; }
+
+        /* Chat */
+        .chat-msg { padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; max-width: 80%; }
+        .chat-msg.sent { background: #3b82f6; color: white; margin-left: auto; }
+        .chat-msg.received { background: #f1f5f9; }
+        .chat-input { display: flex; gap: 8px; margin-top: 12px; }
+        .chat-input input { flex: 1; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; outline: none; }
+        .chat-input input:focus { border-color: #3b82f6; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; text-align: center; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.85rem; transition: 0.2s; }
+        .tab.active { background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        /* Empty */
+        .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; }
+        .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+        /* Stats */
+        .stat-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .stat-box { flex: 1; min-width: 80px; text-align: center; padding: 16px; background: #f8fafc; border-radius: 10px; }
+        .stat-box .num { font-size: 1.6rem; font-weight: 700; color: #3b82f6; }
+        .stat-box .lbl { font-size: 0.7rem; color: #64748b; margin-top: 4px; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 14px 24px; border-radius: 12px; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.15); opacity: 0; transition: 0.3s; pointer-events: none; z-index: 100; }
+        .toast.show { opacity: 1; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="container">
+        <h1>🤝 ProNet Match <span>MVP</span></h1>
+        <div class="sub">Professional networking matchmaker — find your next coffee chat</div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Stats -->
+    <div class="card">
+        <div class="stat-row">
+            <div class="stat-box"><div class="num" id="statMatches">0</div><div class="lbl">Matches Made</div></div>
+            <div class="stat-box"><div class="num" id="statPending">0</div><div class="lbl">Pending</div></div>
+            <div class="stat-box"><div class="num" id="statChats">0</div><div class="lbl">Active Chats</div></div>
+            <div class="stat-box"><div class="num" id="statMeetings">0</div><div class="lbl">Meetings Set</div></div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" id="mainTabs">
+        <div class="tab active" onclick="switchTab('discover')">🔍 Discover</div>
+        <div class="tab" onclick="switchTab('matches')">❤️ Matches</div>
+        <div class="tab" onclick="switchTab('chat')">💬 Chat</div>
+        <div class="tab" onclick="switchTab('profile')">👤 Profile</div>
+    </div>
+
+    <!-- Tab: Discover -->
+    <div id="tab-discover">
+        <div class="card">
+            <h3>✨ Available Professionals Near You</h3>
+            <div id="discoverList"></div>
+            <div class="empty-state hidden" id="discoverEmpty">
+                <div class="icon">🔍</div>
+                <div>No matches found right now. Set your availability first!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Matches -->
+    <div id="tab-matches" class="hidden">
+        <div class="card">
+            <h3>❤️ Your Matches</h3>
+            <div id="matchesList"></div>
+            <div class="empty-state hidden" id="matchesEmpty">
+                <div class="icon">💔</div>
+                <div>No matches yet. Keep discovering!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Chat -->
+    <div id="tab-chat" class="hidden">
+        <div class="card">
+            <h3>💬 Messages</h3>
+            <div id="chatThreads"></div>
+            <div class="empty-state hidden" id="chatEmpty">
+                <div class="icon">💬</div>
+                <div>No conversations yet — match with someone to start chatting!</div>
+            </div>
+        </div>
+
+        <div class="card hidden" id="chatWindow">
+            <h3 id="chatPartnerName">Chat</h3>
+            <div id="chatMessages" style="max-height: 300px; overflow-y: auto; margin-bottom: 12px;"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInputMsg" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendChat()" />
+                <button class="btn btn-primary btn-sm" onclick="sendChat()">Send</button>
+                <button class="btn btn-outline btn-sm" onclick="closeChat()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Profile -->
+    <div id="tab-profile" class="hidden">
+        <div class="grid">
+            <div class="card">
+                <h3>Your Profile</h3>
+                <div id="profileDisplay"></div>
+            </div>
+            <div class="card">
+                <h3>Your Availability</h3>
+                <div id="availDisplay"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>✏️ Edit Profile</h3>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="editName" />
+            </div>
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="editTitle" />
+            </div>
+            <div class="form-group">
+                <label>Industry</label>
+                <input type="text" id="editIndustry" />
+            </div>
+            <div class="form-group">
+                <label>Bio (what you're looking to chat about)</label>
+                <textarea id="editBio"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Interests (comma-separated)</label>
+                <input type="text" id="editTags" placeholder="e.g. AI, Product Management, Startups, Mentorship" />
+            </div>
+            <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+</div>
+
+<script>
+    // ===== DATA =====
+    let state = JSON.parse(localStorage.getItem('pronet_state') || 'null') || {
+        user: { name: 'You', title: 'TPM', industry: 'Tech', bio: 'Looking to meet other professionals!', tags: ['AI','Product','Networking'], color: '#3b82f6' },
+        availability: ['Mon 10am','Mon 2pm','Tue 11am','Wed 1pm','Thu 10am','Fri 3pm'],
+        matches: [], // { id, peerId, status: 'pending'|'active'|'meeting', score }
+        conversations: {}, // { [peerId]: [{from, text, time}] }
+        discoverSeen: []
+    };
+
+    // Mock professionals
+    const PROFESSIONALS = [
+        { name: 'Sarah Chen', title: 'Product Manager @ Google', industry: 'Tech', tags: ['AI','SaaS','Product Strategy'], color: '#8b5cf6', bio: 'Building AI products. Love talking about PM craft.' },
+        { name: 'Mike Torres', title: 'Engineering Director @ Stripe', industry: 'Fintech', tags: ['Engineering','Leadership','Payments'], color: '#06b6d4', bio: 'Scaling engineering orgs. Mentor at heart.' },
+        { name: 'Priya Sharma', title: 'VC @ A16Z', industry: 'Venture Capital', tags: ['Investing','AI','Startups','Deal Flow'], color: '#f59e0b', bio: 'Early-stage investor. Love meeting founders.' },
+        { name: 'James Wilson', title: 'CTO @ HealthTech Co', industry: 'Healthcare', tags: ['Health Tech','AI','Regulation','Architecture'], color: '#22c55e', bio: 'Building the future of healthcare.' },
+        { name: 'Elena Rodriguez', title: 'Design Lead @ Figma', industry: 'Design', tags: ['Design Systems','UX','Creativity','Product'], color: '#ec4899', bio: 'Designing for scale. Love cross-functional chats.' },
+        { name: 'David Kim', title: 'Sr. TPM @ Microsoft', industry: 'Tech', tags: ['TPM','Azure','Agile','Cross-functional'], color: '#3b82f6', bio: '10yr TPM. Happy to chat program management.' },
+        { name: 'Aisha Patel', title: 'Founder @ ClimateAI', industry: 'Climate Tech', tags: ['Climate','AI','Fundraising','Sustainability'], color: '#10b981', bio: 'Building climate tech. Love connecting.' },
+        { name: 'Ryan O\'Brien', title: 'Director @ McKinsey', industry: 'Consulting', tags: ['Strategy','Operations','Digital Transformation'], color: '#6366f1', bio: 'Strategy consultant. Always curious.' },
+        { name: 'Nina Johansson', title: 'CEO @ EduStartup', industry: 'EdTech', tags: ['Education','AI','Funding','Growth'], color: '#f97316', bio: 'EdTech founder. Happy to share learnings.' },
+        { name: 'Carlos Mendez', title: 'Data Science Lead @ Netflix', industry: 'Tech', tags: ['ML','Recommendations','Data','Entertainment'], color: '#e11d48', bio: 'Data science at scale. Love technical chats.' }
+    ];
+
+    // Availability options
+    const ALL_SLOTS = ['Mon 10am','Mon 11am','Mon 1pm','Mon 2pm','Mon 3pm','Tue 10am','Tue 11am','Tue 1pm','Tue 2pm','Tue 3pm','Wed 10am','Wed 11am','Wed 1pm','Wed 2pm','Wed 3pm','Thu 10am','Thu 11am','Thu 1pm','Thu 2pm','Thu 3pm','Fri 10am','Fri 11am','Fri 1pm','Fri 2pm','Fri 3pm'];
+
+    // ===== HELPERS =====
+    function save() { localStorage.setItem('pronet_state', JSON.stringify(state)); }
+    function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+    function randomColor() { return ['#8b5cf6','#06b6d4','#f59e0b','#22c55e','#ec4899','#3b82f6','#10b981','#6366f1','#f97316','#e11d48','#14b8a6','#7c3aed'][Math.floor(Math.random()*12)]; }
+
+    // ===== TABS =====
+    function switchTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tabs .tab').forEach(t => { if(t.textContent.includes({discover:'Discover',matches:'Matches',chat:'Chat',profile:'Profile'}[tab])) t.classList.add('active'); });
+        ['discover','matches','chat','profile'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab));
+        if(tab === 'discover') renderDiscover();
+        if(tab === 'matches') renderMatches();
+        if(tab === 'chat') renderChatThreads();
+        if(tab === 'profile') renderProfile();
+    }
+
+    // ===== MATCHING ALGORITHM =====
+    function computeMatches() {
+        const user = state.user;
+        const matches = [];
+        
+        PROFESSIONALS.forEach((p, idx) => {
+            // Tag overlap
+            const sharedTags = p.tags.filter(t => user.tags.some(ut => ut.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(ut.toLowerCase())));
+            const tagScore = Math.min(sharedTags.length / Math.max(p.tags.length, 1), 1) * 40;
+
+            // Industry overlap
+            const indScore = p.industry.toLowerCase().includes(user.industry.toLowerCase()) || user.industry.toLowerCase().includes(p.industry.toLowerCase()) ? 20 : 5;
+
+            // Availability overlap
+            const availOverlap = state.availability.filter(a => ALL_SLOTS.includes(a)).length;
+            const availScore = Math.min(availOverlap / ALL_SLOTS.length * 40, 30);
+
+            const score = Math.round(tagScore + indScore + availScore + Math.random() * 10);
+
+            const existing = state.matches.find(m => m.peerId === idx);
+            matches.push({
+                peerIdx: idx,
+                name: p.name,
+                title: p.title,
+                tags: p.tags,
+                color: p.color,
+                bio: p.bio,
+                score,
+                sharedTags,
+                status: existing ? existing.status : null
+            });
+        });
+
+        matches.sort((a, b) => b.score - a.score);
+        return matches;
+    }
+
+    // ===== RENDER DISCOVER =====
+    function renderDiscover() {
+        const list = document.getElementById('discoverList');
+        const empty = document.getElementById('discoverEmpty');
+        const all = computeMatches().filter(m => m.status !== 'active' && m.status !== 'meeting');
+        
+        if (all.length === 0) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        list.innerHTML = all.map(m => `
+            <div class="match-card">
+                <div class="match-avatar" style="background:${m.color}">${m.name[0]}</div>
+                <div class="match-info">
+                    <div class="name">${m.name}</div>
+                    <div class="meta">${m.title} · ${m.tags.slice(0,3).join(', ')}</div>
+                    <div class="meta" style="font-style:italic;margin-top:4px;">"${m.bio}"</div>
+                </div>
+                <div class="match-score">${m.score}% match</div>
+                <button class="btn btn-success btn-sm" onclick="sendRequest(${m.peerIdx})">❤️ Connect</button>
+            </div>
+        `).join('');
+    }
+
+    // ===== SEND REQUEST =====
+    function sendRequest(peerIdx) {
+        if (state.matches.find(m => m.peerId === peerIdx && m.status !== null)) {
+            toast('Already connected or requested!');
+            return;
+        }
+        state.matches.push({ id: Date.now(), peerId: peerIdx, status: 'pending', score: computeMatches().find(m => m.peerIdx === peerIdx)?.score || 50 });
+        save();
+        toast('Request sent! Check your Matches tab.');
+        renderDiscover();
+        updateStats();
+    }
+
+    // ===== RENDER MATCHES =====
+    function renderMatches() {
+        const list = document.getElementById('matchesList');
+        const empty = document.getElementById('matchesEmpty');
+        const active = state.matches.filter(m => m.status === 'pending' || m.status === 'active');
+
+        if (active.length === 0) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        list.innerHTML = active.map(m => {
+            const p = PROFESSIONALS[m.peerId];
+            return `
+                <div class="match-card">
+                    <div class="match-avatar" style="background:${p.color}">${p.name[0]}</div>
+                    <div class="match-info">
+                        <div class="name">${p.name} <span style="font-size:0.7rem;color:#64748b;">${m.status === 'pending' ? '⏳ Pending' : '✅ Active'}</span></div>
+                        <div class="meta">${p.title} · Match: ${m.score}%</div>
+                    </div>
+                    ${m.status === 'pending' ? 
+                        `<button class="btn btn-success btn-sm" onclick="acceptMatch(${m.peerId})">✅ Accept</button>
+                         <button class="btn btn-danger btn-sm" onclick="declineMatch(${m.peerId})">✕</button>` :
+                        `<button class="btn btn-primary btn-sm" onclick="openChat(${m.peerId})">💬 Chat</button>
+                         <button class="btn btn-success btn-sm" onclick="setMeeting(${m.peerId})">🤝 Meeting Set</button>`
+                    }
+                </div>
+            `;
+        }).join('');
+    }
+
+    function acceptMatch(peerIdx) {
+        const m = state.matches.find(x => x.peerId === peerIdx);
+        if (m) m.status = 'active';
+        // Auto-add conversation starter
+        if (!state.conversations[peerIdx]) state.conversations[peerIdx] = [];
+        state.conversations[peerIdx].push({ from: 'system', text: `You matched with ${PROFESSIONALS[peerIdx].name}! Say hello 👋`, time: new Date().toLocaleString() });
+        save();
+        renderMatches();
+        updateStats();
+        toast(`Matched with ${PROFESSIONALS[peerIdx].name}!`);
+    }
+
+    function declineMatch(peerIdx) {
+        state.matches = state.matches.filter(m => m.peerId !== peerIdx);
+        save();
+        renderMatches();
+        updateStats();
+    }
+
+    function setMeeting(peerIdx) {
+        const m = state.matches.find(x => x.peerId === peerIdx);
+        if (m) m.status = 'meeting';
+        save();
+        renderMatches();
+        updateStats();
+        toast('Meeting logged! 🎉');
+    }
+
+    // ===== CHAT =====
+    let activeChatPeer = null;
+
+    function renderChatThreads() {
+        const threads = document.getElementById('chatThreads');
+        const empty = document.getElementById('chatEmpty');
+        const active = state.matches.filter(m => m.status === 'active' || m.status === 'meeting');
+
+        if (active.length === 0) { threads.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        const hasUnread = pid => state.conversations[pid] && state.conversations[pid].some(m => m.from !== 'system' && m.from !== 'you');
+        
+        threads.innerHTML = active.map(m => {
+            const p = PROFESSIONALS[m.peerId];
+            const msgs = state.conversations[m.peerId] || [];
+            const last = msgs[msgs.length - 1];
+            return `
+                <div class="match-card" style="cursor:pointer;${activeChatPeer === m.peerId ? 'border:2px solid #3b82f6;' : ''}" onclick="openChat(${m.peerId})">
+                    <div class="match-avatar" style="background:${p.color}">${p.name[0]}</div>
+                    <div class="match-info">
+                        <div class="name">${p.name} ${hasUnread(m.peerId) ? '🟢' : ''}</div>
+                        <div class="meta">${last ? last.text.substring(0, 40) + (last.text.length > 40 ? '...' : '') : 'No messages yet'}</div>
+                    </div>
+                    <div style="font-size:0.7rem;color:#94a3b8;">${m.status === 'meeting' ? '🤝' : ''}</div>
+                </div>
+            `;
+        }).join('');
+
+        // Show window if active
+        if (activeChatPeer !== null) {
+            showChatWindow(activeChatPeer);
+        }
+    }
+
+    function openChat(peerIdx) {
+        activeChatPeer = peerIdx;
+        renderChatThreads();
+        showChatWindow(peerIdx);
+        document.getElementById('chatWindow').classList.remove('hidden');
+    }
+
+    function showChatWindow(peerIdx) {
+        const p = PROFESSIONALS[peerIdx];
+        document.getElementById('chatPartnerName').textContent = `💬 ${p.name}`;
+        const msgs = state.conversations[peerIdx] || [];
+        document.getElementById('chatMessages').innerHTML = msgs.map(m => `
+            <div class="chat-msg ${m.from === 'you' ? 'sent' : 'received'}">
+                <div>${m.text}</div>
+                <div style="font-size:0.65rem;opacity:0.6;margin-top:4px;">${m.time}</div>
+            </div>
+        `).join('');
+        document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        document.getElementById('chatInputMsg').focus();
+    }
+
+    function sendChat() {
+        if (activeChatPeer === null) return;
+        const input = document.getElementById('chatInputMsg');
+        const text = input.value.trim();
+        if (!text) return;
+        if (!state.conversations[activeChatPeer]) state.conversations[activeChatPeer] = [];
+        state.conversations[activeChatPeer].push({ from: 'you', text, time: new Date().toLocaleString() });
+        save();
+        input.value = '';
+        showChatWindow(activeChatPeer);
+    }
+
+    function closeChat() {
+        activeChatPeer = null;
+        document.getElementById('chatWindow').classList.add('hidden');
+    }
+
+    // ===== PROFILE =====
+    function renderProfile() {
+        const u = state.user;
+        document.getElementById('profileDisplay').innerHTML = `
+            <div class="profile-card">
+                <div class="profile-avatar" style="background:${u.color}">${u.name[0]}</div>
+                <div class="profile-name">${u.name}</div>
+                <div class="profile-title">${u.title} · ${u.industry}</div>
+                <div class="profile-tags">${u.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                <p style="margin-top: 12px; color: #475569; font-size:0.9rem;">${u.bio}</p>
+            </div>
+        `;
+
+        document.getElementById('availDisplay').innerHTML = `
+            <div class="avail-grid">${ALL_SLOTS.map(s => `
+                <div class="avail-slot ${state.availability.includes(s) ? 'selected' : ''}" onclick="toggleAvail('${s}')">${s}</div>
+            `).join('')}</div>
+            <p style="margin-top:10px;font-size:0.8rem;color:#64748b;">Click to toggle your availability</p>
+        `;
+
+        document.getElementById('editName').value = u.name;
+        document.getElementById('editTitle').value = u.title;
+        document.getElementById('editIndustry').value = u.industry;
+        document.getElementById('editBio').value = u.bio;
+        document.getElementById('editTags').value = u.tags.join(', ');
+    }
+
+    function toggleAvail(slot) {
+        const idx = state.availability.indexOf(slot);
+        if (idx > -1) state.availability.splice(idx, 1);
+        else state.availability.push(slot);
+        save();
+        renderProfile();
+    }
+
+    function saveProfile() {
+        state.user.name = document.getElementById('editName').value || 'You';
+        state.user.title = document.getElementById('editTitle').value || 'Professional';
+        state.user.industry = document.getElementById('editIndustry').value || 'Tech';
+        state.user.bio = document.getElementById('editBio').value || 'Looking to network!';
+        state.user.tags = document.getElementById('editTags').value.split(',').map(t => t.trim()).filter(t => t);
+        save();
+        renderProfile();
+        toast('Profile saved!');
+    }
+
+    // ===== STATS =====
+    function updateStats() {
+        document.getElementById('statMatches').textContent = state.matches.length;
+        document.getElementById('statPending').textContent = state.matches.filter(m => m.status === 'pending').length;
+        document.getElementById('statChats').textContent = Object.keys(state.conversations).length;
+        document.getElementById('statMeetings').textContent = state.matches.filter(m => m.status === 'meeting').length;
+    }
+
+    // ===== SEED DEMO =====
+    function seedDemo() {
+        if (state.matches.length === 0 && Object.keys(state.conversations).length === 0) {
+            // Pre-set some matches for demo
+            state.matches.push({ id: 1, peerId: 0, status: 'active', score: 92 });
+            state.matches.push({ id: 2, peerId: 5, status: 'active', score: 85 });
+            state.matches.push({ id: 3, peerId: 2, status: 'pending', score: 78 });
+            state.conversations[0] = [{ from: 'system', text: 'You matched with Sarah Chen! Say hello 👋', time: 'Apr 24, 2:30 PM' }, { from: 'you', text: 'Hey Sarah! Love your work on AI products. Would love to chat about PM.', time: 'Apr 24, 2:35 PM' }, { from: 'Sarah Chen', text: 'Thanks! Would love to connect. Are you free this Wed at 1pm?', time: 'Apr 24, 3:10 PM' }];
+            state.conversations[5] = [{ from: 'system', text: 'You matched with David Kim! Say hello 👋', time: 'Apr 24, 1:00 PM' }, { from: 'David Kim', text: 'Hey! Fellow TPM — would be great to swap stories.', time: 'Apr 24, 1:05 PM' }];
+            save();
+        }
+    }
+
+    seedDemo();
+    updateStats();
+    renderDiscover();
+</script>
+</body>
+</html>
